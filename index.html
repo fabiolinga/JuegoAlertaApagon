@@ -78,11 +78,22 @@ function codex(k,t){if(seen[k])return;seen[k]=1;toast('🔓 ARCHIVO CLASIFICADO 
 function ov(h){const e=$('#ov');e.innerHTML=h;e.className=h?'on':''}
 
 function menu(){
+  if(S.seen){levels();return}
+  ov('<div><div class="ttl">ALERTA<br>APAGÓN</div><p class="big" style="color:var(--ye)">Capítulo 1 · La Puerta Atascada</p><p class="dim">Defiende las puertas del Planeta Cuerpo de El Apagón.</p><div class="row"><button id="pl">▶ JUGAR</button></div></div>');
+  $('#pl').onclick=how;
+}
+function how(){
+  const st=[['1','Elige un operador','Jochi dispara, Tuka genera chispas ⚡ y Pelejo bloquea. Elígelo arriba o con las teclas 1, 2 y 3.'],['2','Toca una casilla','Así lo despliegas en el carril. Cada operador cuesta chispas.'],['3','Atrapa las chispas ✨','Caen del cielo. Tócalas para tener más energía.'],['4','Carga la Llave Maestra 🗝️','Se llena al derrotar 12 amenazas. Úsala para limpiar la pantalla.'],['!','Protege las puertas','Si se caen 3 puertas, El Apagón gana. ¡Al final hay un jefe!']];
+  ov('<div style="text-align:left;width:100%"><div class="ttl" style="font-size:clamp(26px,7vw,40px);text-align:center">¿CÓMO SE JUEGA?</div>'+st.map(s=>'<div style="display:flex;gap:10px;margin:9px 0;align-items:flex-start"><b style="min-width:30px;height:30px;border-radius:50%;background:var(--mg);display:grid;place-items:center">'+s[0]+'</b><div><b style="color:var(--ye)">'+s[1]+'</b><br><span class="dim">'+s[2]+'</span></div></div>').join('')+'<div class="row"><button id="okh">¡ENTENDIDO!</button></div></div>');
+  $('#okh').onclick=()=>{S.seen=true;levels()};
+}
+function levels(){
   ov('<div><div class="ttl">ALERTA<br>APAGÓN</div><p class="big" style="color:var(--ye)">Capítulo 1 · La Puerta Atascada</p>'+
-  '<p class="dim">1. Elige un operador. 2. Toca una casilla para desplegarlo. 3. Atrapa las chispas ✨ que caen. 4. Carga la LLAVE MAESTRA y ¡bum!<br>Defiende las puertas del Planeta Cuerpo: si se caen 3, El Apagón gana.</p>'+
-  '<div class="row"><button data-d="n">NORMAL</button><button data-d="e">EXPERTO</button><button data-d="h">HARDCORE</button><button id="mu">🔊</button></div></div>');
+  '<p class="dim">Elige tu dificultad:</p>'+
+  '<div class="row"><button data-d="n">NORMAL</button><button data-d="e">EXPERTO</button><button data-d="h">HARDCORE</button><button id="mu">🔊</button><button id="hw" aria-label="Cómo se juega">❓</button></div></div>');
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{init(b.dataset.d)});
   $('#mu').onclick=e=>{S.mute=!S.mute;e.target.textContent=S.mute?'🔇':'🔊'};
+  $('#hw').onclick=how;
 }
 function hudCards(){
   $('#cards').innerHTML=Object.keys(OPS).map((k,i)=>'<button class="card" data-k="'+k+'"><b>'+OPS[k].e+'</b>'+(i+1)+'·'+OPS[k].n+' ⚡'+OPS[k].cost+'</button>').join('');
