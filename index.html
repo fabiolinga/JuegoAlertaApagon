@@ -30,14 +30,25 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none}
 #wv{align-self:center;font-family:'Bungee',Impact,sans-serif;font-size:14px;color:var(--li);text-shadow:0 0 8px var(--li)}
 #wrap{position:relative}
 canvas{display:block;width:100%;height:auto;border-radius:10px;background:#0b0630;touch-action:manipulation}
-#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#0b0630ee;border-radius:10px;padding:14px;overflow:auto}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#0b0630f7;border-radius:10px;padding:14px;overflow:auto}
 #ov.on{display:flex}
 .ttl{font-family:'Bungee',Impact,sans-serif;font-size:clamp(34px,9vw,62px);line-height:1;background:linear-gradient(90deg,var(--cy),var(--mg),var(--ye),var(--li));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px var(--mg));animation:hue 4s linear infinite}
 @keyframes hue{to{filter:drop-shadow(0 0 12px var(--cy)) hue-rotate(360deg)}}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .big{font-size:20px;margin:6px 0}
 .dim{color:#c9b8ff;font-size:16px}
-#toast{position:absolute;left:8px;right:8px;bottom:8px;background:#000c;border:2px solid var(--li);border-radius:10px;padding:8px 12px;font-size:16px;display:none;color:#fff}
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#070420e6;padding:14px;z-index:10;overflow:auto}
+#modal.on{display:flex}
+.box{background:var(--panel);color:var(--txt);border:3px solid var(--li);border-radius:14px;padding:16px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;margin:auto}
+.box h2{font-family:'Bungee',Impact,sans-serif;font-size:20px;color:var(--ye);margin:0 0 8px}
+.box p{margin:8px 0}
+.box .op{display:block;width:100%;margin-top:8px}
+.box ul{text-align:left;margin:8px 0;padding-left:20px}
+#rot{display:none}
+#ov ul{text-align:left;max-width:520px;margin:8px auto;padding-left:20px}
+@media (orientation:portrait) and (max-width:700px){#rot{display:block}}
+@media (max-width:700px),(max-height:500px){#ov{position:fixed;z-index:5;border-radius:0}}
+#toast{position:absolute;pointer-events:none;left:8px;right:8px;bottom:8px;background:#000c;border:2px solid var(--li);border-radius:10px;padding:8px 12px;font-size:16px;display:none;color:#fff}
 #toast.on{display:block;animation:up .3s}
 @keyframes up{from{transform:translateY(20px);opacity:0}}
 input{font:inherit;font-weight:700;text-transform:uppercase;padding:8px;border-radius:8px;border:2px solid var(--cy);background:#1a0b3d;color:#fff;min-height:44px;width:200px}
@@ -47,6 +58,7 @@ input{font:inherit;font-weight:700;text-transform:uppercase;padding:8px;border-r
 </head>
 <body>
 <main>
+<p class="hint" id="rot">📱 Gira tu celular: en horizontal se juega mejor.</p>
 <div id="app">
   <div id="bar">
     <div id="chis">⚡ 100</div>
@@ -62,6 +74,7 @@ input{font:inherit;font-weight:700;text-transform:uppercase;padding:8px;border-r
 </div>
 <p class="hint">Teclas: 1, 2, 3 eligen operador · Espacio usa la Llave Maestra. En celular, solo toca.</p>
 </main>
+<div id="modal" role="dialog" aria-modal="true"></div>
 <script>
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),c=cv.getContext('2d'),W=800,H=420,GX=100,GY=20,CS=76,COLS=9,ROWS=5;
@@ -73,8 +86,36 @@ let G=null,S={mute:false,gold:false},last=0,AC,seen={};
 function snd(f,d=.1,t='square'){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const ox=o=>GX+o.col*CS+CS/2,oy=r=>GY+r*CS+CS/2;
 
-function toast(t){const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>e.className='',6500)}
-function codex(k,t){if(seen[k])return;seen[k]=1;toast('🔓 ARCHIVO CLASIFICADO · '+t);snd(900,.15,'triangle')}
+let busy=false,queue=[];
+function modal(h,bind){queue.push([h,bind]);if(!busy)nextModal()}
+function nextModal(){
+  const m=$('#modal'),it=queue.shift();
+  if(!it){busy=false;m.className='';m.innerHTML='';return}
+  busy=true;m.innerHTML='<div class="box">'+it[0]+'</div>';m.className='on';it[1]();
+}
+function msg(title,text,then){
+  modal('<h2>'+title+'</h2><div>'+text+'</div><div class="row"><button id="ok">Entendido</button></div>',()=>{$('#ok').onclick=()=>{nextModal();if(then)then()}});
+}
+function codex(k,title,text){if(seen[k])return;seen[k]=1;snd(900,.15,'triangle');msg(title,text)}
+const QZ=[
+ {q:'¿Qué hormona actúa como la "llave" que deja entrar la glucosa a las células?',o:['La insulina','La adrenalina','La melatonina'],c:0,e:'La insulina, que se produce en el páncreas, permite que la glucosa entre a muchas células para usarse como energía.'},
+ {q:'¿La diabetes se contagia?',o:['Sí, al compartir vasos','No, no se contagia','Solo si es tipo 1'],c:1,e:'Ningún tipo de diabetes se contagia. Puedes jugar, abrazar y compartir con quien la tiene.'},
+ {q:'¿Qué pasa en la diabetes tipo 1?',o:['El cuerpo casi no produce insulina','Se contagia de otra persona','Aparece solo por comer un dulce'],c:0,e:'En la tipo 1 las defensas atacan las células del páncreas que fabrican insulina. Por eso se necesita ponerse insulina. No es culpa de nadie.'},
+ {q:'¿Qué pasa principalmente en la diabetes tipo 2?',o:['Las células nunca necesitan glucosa','Las células responden mal a la insulina','El páncreas desaparece'],c:1,e:'Las "cerraduras" responden mal a la insulina y, con el tiempo, el páncreas también puede producir menos. Moverse y comer equilibrado ayudan.'},
+ {q:'¿Cuál puede ser una señal de alerta de diabetes?',o:['Mucha sed y orinar muy seguido','Estornudar con el polvo','Tener hipo una vez'],c:0,e:'Sed intensa, orinar mucho, cansancio, visión borrosa o bajar de peso sin querer: avisa a un adulto y ve al médico.'}
+];
+function quiz(i,then){
+  const Q=QZ[i];G.st='quiz';
+  modal('<h2>PREGUNTA '+(i+1)+' DE '+QZ.length+'</h2><p>'+Q.q+'</p>'+Q.o.map((t,j)=>[t,j]).sort(()=>Math.random()-.5).map(([t,j])=>'<button class="op" data-j="'+j+'">'+t+'</button>').join(''),()=>{
+    document.querySelectorAll('.op').forEach(b=>b.onclick=()=>{
+      const good=+b.dataset.j===Q.c;
+      if(good){G.hits++;G.chis+=50;G.doors=G.doors.map(d=>d>0?Math.min(100,d+20):d);snd(880,.2,'triangle')}else snd(160,.2,'sawtooth');
+      msg(good?'✅ ¡Correcto! +50 ⚡':'❌ Casi',(good?'':'<p>La respuesta es: <b>'+Q.o[Q.c]+'</b>.</p>')+'<p>'+Q.e+'</p>',then);
+      nextModal();
+    });
+  });
+}
+const SUM='<ul class="dim"><li>La insulina es la llave que deja entrar la glucosa a las células.</li><li>La diabetes no se contagia.</li><li>Mucha sed, orinar seguido o cansancio sin razón: avisa a un adulto y ve al médico.</li></ul>';
 function ov(h){const e=$('#ov');e.innerHTML=h;e.className=h?'on':''}
 
 function menu(){
@@ -101,9 +142,9 @@ function hudCards(){
 }
 function init(d){
   seen={};
-  G={d:DIFF[d],chis:100,ops:[],en:[],pr:[],pa:[],tx:[],sp:[],doors:[100,100,100,100,100],sel:'J',wave:0,q:[],spT:2.5,kills:0,ult:0,st:'play',shake:0,fast:0,spkT:5,cd:{J:0,T:0,P:0},t:0,ban:{t:2.6,x:'OLEADA 1'},evDone:false,nb:0};
+  G={d:DIFF[d],chis:100,ops:[],en:[],pr:[],pa:[],tx:[],sp:[],doors:[100,100,100,100,100],sel:'J',wave:0,q:[],spT:2.5,kills:0,ult:0,st:'play',shake:0,fast:0,spkT:5,cd:{J:0,T:0,P:0},t:0,hits:0,ban:{t:2.6,x:'OLEADA 1'},evDone:false,nb:0};
   buildWave(0);hudCards();ov('');
-  codex('a','Tu cuerpo es un planeta con millones de puertas. Cada una necesita una llave para dejar entrar las chispas, que son la energía.');
+  codex('a','🔓 TU CUERPO ES UN PLANETA','<p>🚪 Puertas = <b>células</b></p><p>🗝️ Llaves = <b>insulina</b></p><p>✨ Chispas = <b>glucosa</b>, tu energía</p><p class="dim">La insulina abre las puertas para que entre la glucosa.</p>');
 }
 function buildWave(w){
   const q=[],n=4+w*2;
@@ -114,7 +155,7 @@ function buildWave(w){
 function spawn(t){
   const s=EN[t],row=ri(ROWS);
   G.en.push({t,x:W+40,row,hp:s.hp*G.d.hp,mx:s.hp*G.d.hp,sp:s.sp*G.d.sp,dmg:s.dmg,r:s.r});
-  if(t==='boss'){G.ban={t:2.6,x:'¡JEFE FINAL!'};G.shake=.6;snd(90,.5,'sawtooth');codex('b','El Apagón no es una persona ni un alimento: es lo que pasa cuando las puertas se atascan. Un equipo que se mueve junto lo disipa.')}
+  if(t==='boss'){G.ban={t:2.6,x:'¡JEFE FINAL!'};G.shake=.6;snd(90,.5,'sawtooth');codex('b','⚠ EL APAGÓN','El Apagón no es una persona ni un alimento: es lo que pasa cuando las puertas se atascan. Un equipo que se mueve junto lo disipa.')}
 }
 function burst(x,y,col,n=12){for(let i=0;i<n;i++)G.pa.push({x,y,vx:rnd(-160,160),vy:rnd(-160,160),l:rnd(.3,.8),col,r:rnd(2,5)})}
 function pop(x,y,s,col){G.tx.push({x,y,s,l:1,col})}
@@ -124,23 +165,23 @@ function place(col,row){
   if(G.chis<o.cost||G.cd[k]>0){snd(160,.15,'sawtooth');return}
   G.chis-=o.cost;G.cd[k]=o.cd;G.ops.push({k,col,row,hp:o.hp,mx:o.hp,t:rnd(0,2)});
   burst(ox({col}),oy(row),o.col,14);snd(520,.08,'triangle');
-  if(k==='T')codex('t','Tuka vive con diabetes tipo 1: su cuerpo ya no fabrica llaves y usa llaves de repuesto. Juega igual que todos.');
+  if(k==='T')codex('t','🦜 CONOCE A TUKA','Tuka vive con diabetes tipo 1: su cuerpo ya no fabrica llaves (insulina) y usa llaves de repuesto, es decir, se pone insulina. Juega igual que todos.');
 }
 function ult(){
-  if(!G||G.st!=='play'||G.ult<12)return;
+  if(!G||busy||G.st!=='play'||G.ult<12)return;
   G.ult=0;G.shake=.7;snd(200,.4,'sawtooth');
   G.en.forEach(e=>{e.hp-=300;burst(e.x,oy(e.row),'#ffe600',16)});
   for(let i=0;i<40;i++)G.pa.push({x:rnd(0,W),y:rnd(0,H),vx:rnd(-80,80),vy:rnd(-80,80),l:.8,col:['#ff2d95','#00e5ff','#b6ff00','#ffe600'][ri(4)],r:5});
 }
 cv.addEventListener('pointerdown',e=>{
-  if(!G||G.st!=='play')return;
+  if(!G||busy||G.st!=='play')return;
   const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
   for(const s of G.sp)if(Math.hypot(s.x-x,s.y-y)<34){G.sp=G.sp.filter(z=>z!==s);G.chis+=25;pop(s.x,s.y,'+25','#ffe600');snd(880,.08,'triangle');return}
   const col=Math.floor((x-GX)/CS),row=Math.floor((y-GY)/CS);
   if(col>=0&&col<COLS&&row>=0&&row<ROWS)place(col,row);
 });
 window.addEventListener('keydown',e=>{
-  if(!G)return;
+  if(!G||busy)return;
   if(e.key==='1')G.sel='J';if(e.key==='2')G.sel='T';if(e.key==='3')G.sel='P';
   if(e.code==='Space'){e.preventDefault();ult()}
 });
@@ -150,18 +191,18 @@ function showEvent(){
   G.st='event';G.evDone=true;
   ov('<div><div class="ttl" style="font-size:clamp(28px,7vw,44px)">⚠ PUERTA ATASCADA</div><p class="big">Una puerta se trabó y no recibe llaves. ¡Decide rápido!</p>'+
   '<div class="row"><button id="ea">🦜 Llaves de repuesto<br><span class="dim">Repara las puertas</span></button><button id="eb">🐿️ Puertas secretas<br><span class="dim">Impulso de Jochi + ⚡100</span></button></div></div>');
-  $('#ea').onclick=()=>{G.doors=G.doors.map(d=>d>0?Math.min(100,d+45):d);toast('🔓 ARCHIVO CLASIFICADO · Llaves de repuesto: así vive Tuka con tipo 1. Su equipo médico le da las llaves que su cuerpo ya no fabrica.');resume()};
-  $('#eb').onclick=()=>{G.fast=18;G.chis+=100;toast('🔓 ARCHIVO CLASIFICADO · Moverte abre puertas secretas: el músculo activo capta energía sin depender tanto de las llaves. Muy útil en la tipo 2.');resume()};
+  $('#ea').onclick=()=>{ov('');G.doors=G.doors.map(d=>d>0?Math.min(100,d+45):d);msg('🗝️ LLAVES DE REPUESTO','Así vive Tuka con tipo 1: se pone la insulina que su cuerpo ya no fabrica, guiado por su equipo médico.',resume)};
+  $('#eb').onclick=()=>{ov('');G.fast=18;G.chis+=100;msg('🐿️ PUERTAS SECRETAS','Al moverte, el músculo capta glucosa sin depender tanto de la insulina. Ayuda mucho en la tipo 2.',resume)};
 }
 function resume(){ov('');G.st='play';nextWave()}
 function nextWave(){G.wave++;buildWave(G.wave);G.spT=3;G.ban={t:2.6,x:G.wave===5?'JEFE FINAL':'OLEADA '+(G.wave+1)}}
 function end(win){
   G.st='end';
   const off=G.doors.filter(d=>d<=0).length,stars=off===0?3:off===1?2:1;
-  if(!win){ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">EL APAGÓN GANÓ</div><p class="big">Esta vez. Cada intento te enseña algo.</p><div class="row"><button id="rt">Reintentar</button></div></div>');$('#rt').onclick=menu;snd(120,.5,'sawtooth');return}
+  if(!win){ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">EL APAGÓN GANÓ</div><p class="big">Esta vez. Cada intento te enseña algo.</p>'+SUM+'<div class="row"><button id="rt">Reintentar</button></div></div>');$('#rt').onclick=menu;snd(120,.5,'sawtooth');return}
   snd(880,.3,'triangle');
   ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">¡VICTORIA!</div><p class="big" style="color:var(--ye)">'+'⭐'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p class="big">Derrotaste '+G.kills+' amenazas y salvaste '+(5-off)+' de 5 puertas.</p>'+
-  '<p class="dim">🔓 Archivo final: la diabetes no se contagia. Se puede jugar, abrazar y compartir con cualquier amigo. ¡Todos entran en la Brigada!</p>'+
+  '<p class="big">Preguntas acertadas: '+G.hits+' de '+QZ.length+'</p>'+SUM+'<p class="dim">¡Todos entran en la Brigada!</p>'+
   '<p class="dim">Misión real: cumple el reto de tu docente y escribe el código para el aspecto dorado.</p><div class="row"><input id="cd" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de misión"><button id="go">Desbloquear</button><button id="rt">Jugar de nuevo</button></div><p class="dim" id="m"></p></div>');
   $('#go').onclick=()=>{if($('#cd').value.trim().toUpperCase()==='ESTACION'){S.gold=true;$('#m').textContent='✨ ¡Aspecto dorado desbloqueado!'}else $('#m').textContent='Ese código no es. Pídelo cuando cumplas la misión.'};
   $('#rt').onclick=menu;
@@ -190,7 +231,7 @@ function update(dt){
     const blk=G.ops.filter(o=>o.row===e.row&&ox(o)<e.x&&e.x-ox(o)<e.r+26).sort((a,b)=>ox(b)-ox(a))[0];
     if(blk){blk.hp-=e.dmg*dt;if(e.t==='boss')G.shake=.2}
     else if(e.x<=GX-14&&G.doors[e.row]>0){G.doors[e.row]=Math.max(0,G.doors[e.row]-e.dmg*.9*dt);G.shake=.12;
-      codex('d','Cuando una puerta se atasca, la energía no entra y aparece El Apagón.');
+      codex('d','🚪 PUERTA EN PELIGRO','Cuando una puerta se atasca, la energía no entra y aparece El Apagón.');
       if(G.doors[e.row]<=0){burst(GX-40,oy(e.row),'#ff3b3b',24);snd(100,.4,'sawtooth')}}
     else e.x-=e.sp*slow*dt;
     if(e.x<-70)e.hp=0,e.esc=1;
@@ -204,8 +245,7 @@ function update(dt){
   if(G.doors.filter(d=>d<=0).length>=3){end(false);return}
   if(!G.q.length&&!G.en.length&&G.st==='play'){
     if(G.wave===5){end(true);return}
-    if(G.wave===1&&!G.evDone){showEvent();return}
-    nextWave();
+    const w=G.wave;quiz(w,()=>{if(w===1&&!G.evDone)showEvent();else{G.st='play';nextWave()}});
   }
 }
 function drawEnemy(e){
@@ -262,7 +302,7 @@ function hud(){
 }
 function loop(ts){
   const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
-  if(G&&G.st==='play')update(dt);
+  if(G&&G.st==='play'&&!busy)update(dt);
   draw();hud();requestAnimationFrame(loop);
 }
 menu();requestAnimationFrame(loop);
