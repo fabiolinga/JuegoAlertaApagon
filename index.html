@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alerta Apagón · Capítulo 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--page:#efe6ff;--ink:#1a0b3d;--panel:#150a3a;--txt:#f4ecff;--cy:#00e5ff;--mg:#ff2d95;--li:#b6ff00;--or:#ff8a00;--ye:#ffe600;--pu:#7c3aed;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#070420;--ink:#f4ecff}}
+:root[data-theme="dark"]{color-scheme:dark;--page:#070420;--ink:#f4ecff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);color:var(--ink);font-family:'Rajdhani',system-ui,'Segoe UI',sans-serif;font-size:18px;font-weight:600}
+main{max-width:860px;margin:0 auto;padding:10px}
+#app{background:radial-gradient(circle at 15% 0,#3b0a6e,transparent 55%),radial-gradient(circle at 90% 100%,#04386b,transparent 55%),var(--panel);color:var(--txt);border:3px solid var(--cy);box-shadow:0 0 22px var(--cy),0 0 50px #ff2d9566;border-radius:14px;padding:8px}
+#bar{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:8px}
+#chis{font-family:'Bungee',Impact,sans-serif;font-size:20px;color:var(--ye);text-shadow:0 0 10px var(--or);padding:6px 10px;border:2px solid var(--ye);border-radius:10px;min-width:96px;text-align:center}
+#cards{display:flex;gap:6px}
+button{font:inherit;font-weight:700;color:#fff;background:#2a1163;border:2px solid var(--cy);border-radius:10px;padding:6px 10px;cursor:pointer;min-height:44px;box-shadow:0 0 10px #00e5ff55}
+button:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+.card{display:flex;flex-direction:column;align-items:center;line-height:1.05;min-width:74px}
+.card b{font-size:22px}
+.card.sel{background:var(--mg);border-color:#fff;box-shadow:0 0 16px var(--mg)}
+#ult{background:linear-gradient(90deg,var(--mg),var(--or));border-color:var(--ye);margin-left:auto}
+#ult.rdy{animation:pul .7s infinite alternate;box-shadow:0 0 20px var(--ye)}
+@keyframes pul{to{transform:scale(1.06)}}
+#wv{align-self:center;font-family:'Bungee',Impact,sans-serif;font-size:14px;color:var(--li);text-shadow:0 0 8px var(--li)}
+#wrap{position:relative}
+canvas{display:block;width:100%;height:auto;border-radius:10px;background:#0b0630;touch-action:manipulation}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#0b0630ee;border-radius:10px;padding:14px;overflow:auto}
+#ov.on{display:flex}
+.ttl{font-family:'Bungee',Impact,sans-serif;font-size:clamp(34px,9vw,62px);line-height:1;background:linear-gradient(90deg,var(--cy),var(--mg),var(--ye),var(--li));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px var(--mg));animation:hue 4s linear infinite}
+@keyframes hue{to{filter:drop-shadow(0 0 12px var(--cy)) hue-rotate(360deg)}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.big{font-size:20px;margin:6px 0}
+.dim{color:#c9b8ff;font-size:16px}
+#toast{position:absolute;left:8px;right:8px;bottom:8px;background:#000c;border:2px solid var(--li);border-radius:10px;padding:8px 12px;font-size:16px;display:none;color:#fff}
+#toast.on{display:block;animation:up .3s}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+input{font:inherit;font-weight:700;text-transform:uppercase;padding:8px;border-radius:8px;border:2px solid var(--cy);background:#1a0b3d;color:#fff;min-height:44px;width:200px}
+.hint{font-size:15px;margin:8px 2px 0;color:var(--ink);opacity:.8}
+@media (prefers-reduced-motion:reduce){.ttl,#ult.rdy,#toast.on{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div id="app">
+  <div id="bar">
+    <div id="chis">⚡ 100</div>
+    <div id="cards"></div>
+    <div id="wv"></div>
+    <button id="ult" disabled>🗝️ LLAVE MAESTRA 0/12</button>
+  </div>
+  <div id="wrap">
+    <canvas id="cv" width="800" height="420" aria-label="Campo de batalla del Planeta Cuerpo"></canvas>
+    <div id="ov" class="on"></div>
+    <div id="toast" role="status"></div>
+  </div>
+</div>
+<p class="hint">Teclas: 1, 2, 3 eligen operador · Espacio usa la Llave Maestra. En celular, solo toca.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),c=cv.getContext('2d'),W=800,H=420,GX=100,GY=20,CS=76,COLS=9,ROWS=5;
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
+const OPS={J:{n:'Jochi',e:'🐿️',cost:50,hp:100,col:'#00e5ff',cd:4},T:{n:'Tuka',e:'🦜',cost:40,hp:80,col:'#b6ff00',cd:4},P:{n:'Pelejo',e:'🦥',cost:75,hp:420,col:'#ff2d95',cd:8}};
+const EN={fog:{hp:80,sp:22,dmg:18,r:24},tornado:{hp:55,sp:46,dmg:14,r:22},block:{hp:260,sp:16,dmg:26,r:30},boss:{hp:2600,sp:11,dmg:60,r:62}};
+const DIFF={n:{hp:1,sp:1},e:{hp:1.35,sp:1.12},h:{hp:1.8,sp:1.25}};
+let G=null,S={mute:false,gold:false},last=0,AC,seen={};
+function snd(f,d=.1,t='square'){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const ox=o=>GX+o.col*CS+CS/2,oy=r=>GY+r*CS+CS/2;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>e.className='',6500)}
+function codex(k,t){if(seen[k])return;seen[k]=1;toast('🔓 ARCHIVO CLASIFICADO · '+t);snd(900,.15,'triangle')}
+function ov(h){const e=$('#ov');e.innerHTML=h;e.className=h?'on':''}
+
+function menu(){
+  ov('<div><div class="ttl">ALERTA<br>APAGÓN</div><p class="big" style="color:var(--ye)">Capítulo 1 · La Puerta Atascada</p>'+
+  '<p class="dim">1. Elige un operador. 2. Toca una casilla para desplegarlo. 3. Atrapa las chispas ✨ que caen. 4. Carga la LLAVE MAESTRA y ¡bum!<br>Defiende las puertas del Planeta Cuerpo: si se caen 3, El Apagón gana.</p>'+
+  '<div class="row"><button data-d="n">NORMAL</button><button data-d="e">EXPERTO</button><button data-d="h">HARDCORE</button><button id="mu">🔊</button></div></div>');
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{init(b.dataset.d)});
+  $('#mu').onclick=e=>{S.mute=!S.mute;e.target.textContent=S.mute?'🔇':'🔊'};
+}
+function hudCards(){
+  $('#cards').innerHTML=Object.keys(OPS).map((k,i)=>'<button class="card" data-k="'+k+'"><b>'+OPS[k].e+'</b>'+(i+1)+'·'+OPS[k].n+' ⚡'+OPS[k].cost+'</button>').join('');
+  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{G.sel=b.dataset.k});
+}
+function init(d){
+  seen={};
+  G={d:DIFF[d],chis:100,ops:[],en:[],pr:[],pa:[],tx:[],sp:[],doors:[100,100,100,100,100],sel:'J',wave:0,q:[],spT:2.5,kills:0,ult:0,st:'play',shake:0,fast:0,spkT:5,cd:{J:0,T:0,P:0},t:0,ban:{t:2.6,x:'OLEADA 1'},evDone:false,nb:0};
+  buildWave(0);hudCards();ov('');
+  codex('a','Tu cuerpo es un planeta con millones de puertas. Cada una necesita una llave para dejar entrar las chispas, que son la energía.');
+}
+function buildWave(w){
+  const q=[],n=4+w*2;
+  for(let i=0;i<n;i++){const r=Math.random();q.push(w>=2&&r<.25?'block':w>=1&&r<.55?'tornado':'fog')}
+  if(w===5)q.splice(Math.floor(n/2),0,'boss');
+  G.q=q;
+}
+function spawn(t){
+  const s=EN[t],row=ri(ROWS);
+  G.en.push({t,x:W+40,row,hp:s.hp*G.d.hp,mx:s.hp*G.d.hp,sp:s.sp*G.d.sp,dmg:s.dmg,r:s.r});
+  if(t==='boss'){G.ban={t:2.6,x:'¡JEFE FINAL!'};G.shake=.6;snd(90,.5,'sawtooth');codex('b','El Apagón no es una persona ni un alimento: es lo que pasa cuando las puertas se atascan. Un equipo que se mueve junto lo disipa.')}
+}
+function burst(x,y,col,n=12){for(let i=0;i<n;i++)G.pa.push({x,y,vx:rnd(-160,160),vy:rnd(-160,160),l:rnd(.3,.8),col,r:rnd(2,5)})}
+function pop(x,y,s,col){G.tx.push({x,y,s,l:1,col})}
+function place(col,row){
+  const k=G.sel,o=OPS[k];
+  if(G.ops.some(p=>p.col===col&&p.row===row))return;
+  if(G.chis<o.cost||G.cd[k]>0){snd(160,.15,'sawtooth');return}
+  G.chis-=o.cost;G.cd[k]=o.cd;G.ops.push({k,col,row,hp:o.hp,mx:o.hp,t:rnd(0,2)});
+  burst(ox({col}),oy(row),o.col,14);snd(520,.08,'triangle');
+  if(k==='T')codex('t','Tuka vive con diabetes tipo 1: su cuerpo ya no fabrica llaves y usa llaves de repuesto. Juega igual que todos.');
+}
+function ult(){
+  if(!G||G.st!=='play'||G.ult<12)return;
+  G.ult=0;G.shake=.7;snd(200,.4,'sawtooth');
+  G.en.forEach(e=>{e.hp-=300;burst(e.x,oy(e.row),'#ffe600',16)});
+  for(let i=0;i<40;i++)G.pa.push({x:rnd(0,W),y:rnd(0,H),vx:rnd(-80,80),vy:rnd(-80,80),l:.8,col:['#ff2d95','#00e5ff','#b6ff00','#ffe600'][ri(4)],r:5});
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!G||G.st!=='play')return;
+  const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+  for(const s of G.sp)if(Math.hypot(s.x-x,s.y-y)<34){G.sp=G.sp.filter(z=>z!==s);G.chis+=25;pop(s.x,s.y,'+25','#ffe600');snd(880,.08,'triangle');return}
+  const col=Math.floor((x-GX)/CS),row=Math.floor((y-GY)/CS);
+  if(col>=0&&col<COLS&&row>=0&&row<ROWS)place(col,row);
+});
+window.addEventListener('keydown',e=>{
+  if(!G)return;
+  if(e.key==='1')G.sel='J';if(e.key==='2')G.sel='T';if(e.key==='3')G.sel='P';
+  if(e.code==='Space'){e.preventDefault();ult()}
+});
+$('#ult').onclick=ult;
+
+function showEvent(){
+  G.st='event';G.evDone=true;
+  ov('<div><div class="ttl" style="font-size:clamp(28px,7vw,44px)">⚠ PUERTA ATASCADA</div><p class="big">Una puerta se trabó y no recibe llaves. ¡Decide rápido!</p>'+
+  '<div class="row"><button id="ea">🦜 Llaves de repuesto<br><span class="dim">Repara las puertas</span></button><button id="eb">🐿️ Puertas secretas<br><span class="dim">Impulso de Jochi + ⚡100</span></button></div></div>');
+  $('#ea').onclick=()=>{G.doors=G.doors.map(d=>d>0?Math.min(100,d+45):d);toast('🔓 ARCHIVO CLASIFICADO · Llaves de repuesto: así vive Tuka con tipo 1. Su equipo médico le da las llaves que su cuerpo ya no fabrica.');resume()};
+  $('#eb').onclick=()=>{G.fast=18;G.chis+=100;toast('🔓 ARCHIVO CLASIFICADO · Moverte abre puertas secretas: el músculo activo capta energía sin depender tanto de las llaves. Muy útil en la tipo 2.');resume()};
+}
+function resume(){ov('');G.st='play';nextWave()}
+function nextWave(){G.wave++;buildWave(G.wave);G.spT=3;G.ban={t:2.6,x:G.wave===5?'JEFE FINAL':'OLEADA '+(G.wave+1)}}
+function end(win){
+  G.st='end';
+  const off=G.doors.filter(d=>d<=0).length,stars=off===0?3:off===1?2:1;
+  if(!win){ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">EL APAGÓN GANÓ</div><p class="big">Esta vez. Cada intento te enseña algo.</p><div class="row"><button id="rt">Reintentar</button></div></div>');$('#rt').onclick=menu;snd(120,.5,'sawtooth');return}
+  snd(880,.3,'triangle');
+  ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">¡VICTORIA!</div><p class="big" style="color:var(--ye)">'+'⭐'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p class="big">Derrotaste '+G.kills+' amenazas y salvaste '+(5-off)+' de 5 puertas.</p>'+
+  '<p class="dim">🔓 Archivo final: la diabetes no se contagia. Se puede jugar, abrazar y compartir con cualquier amigo. ¡Todos entran en la Brigada!</p>'+
+  '<p class="dim">Misión real: cumple el reto de tu docente y escribe el código para el aspecto dorado.</p><div class="row"><input id="cd" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de misión"><button id="go">Desbloquear</button><button id="rt">Jugar de nuevo</button></div><p class="dim" id="m"></p></div>');
+  $('#go').onclick=()=>{if($('#cd').value.trim().toUpperCase()==='ESTACION'){S.gold=true;$('#m').textContent='✨ ¡Aspecto dorado desbloqueado!'}else $('#m').textContent='Ese código no es. Pídelo cuando cumplas la misión.'};
+  $('#rt').onclick=menu;
+}
+
+function update(dt){
+  G.t+=dt;G.fast=Math.max(0,G.fast-dt);G.shake=Math.max(0,G.shake-dt);
+  for(const k in G.cd)G.cd[k]=Math.max(0,G.cd[k]-dt);
+  if(G.ban)G.ban.t-=dt,G.ban.t<=0&&(G.ban=null);
+  G.spT-=dt;if(G.q.length&&G.spT<=0){spawn(G.q.shift());G.spT=Math.max(1.1,3.3-G.wave*.35)}
+  G.spkT-=dt;if(G.spkT<=0){G.spkT=9;G.sp.push({x:GX+ri(COLS)*CS+CS/2,y:-20,ty:oy(ri(ROWS)),l:9})}
+  G.sp.forEach(s=>{s.y=Math.min(s.ty,s.y+80*dt);s.l-=dt});G.sp=G.sp.filter(s=>s.l>0);
+  for(const o of G.ops){
+    o.t+=dt;
+    if(o.k==='J'&&o.t>=1.1/(G.fast>0?2:1)&&G.en.some(e=>e.row===o.row&&e.x>ox(o))){o.t=0;G.pr.push({x:ox(o)+24,row:o.row});snd(700,.04,'square')}
+    if(o.k==='T'&&o.t>=7){o.t=0;G.chis+=25;pop(ox(o),oy(o.row)-30,'+25','#b6ff00');snd(660,.06,'triangle')}
+  }
+  for(const p of G.pr){
+    p.x+=380*dt;
+    const e=G.en.find(z=>z.row===p.row&&Math.abs(z.x-p.x)<z.r);
+    if(e){e.hp-=22;p.x=9999;burst(e.x,oy(e.row),'#00e5ff',5)}
+  }
+  G.pr=G.pr.filter(p=>p.x<W);
+  for(const e of G.en){
+    const slow=G.ops.some(o=>o.k==='P'&&o.row===e.row&&e.x>ox(o)&&e.x-ox(o)<170)?.5:1;
+    const blk=G.ops.filter(o=>o.row===e.row&&ox(o)<e.x&&e.x-ox(o)<e.r+26).sort((a,b)=>ox(b)-ox(a))[0];
+    if(blk){blk.hp-=e.dmg*dt;if(e.t==='boss')G.shake=.2}
+    else if(e.x<=GX-14&&G.doors[e.row]>0){G.doors[e.row]=Math.max(0,G.doors[e.row]-e.dmg*.9*dt);G.shake=.12;
+      codex('d','Cuando una puerta se atasca, la energía no entra y aparece El Apagón.');
+      if(G.doors[e.row]<=0){burst(GX-40,oy(e.row),'#ff3b3b',24);snd(100,.4,'sawtooth')}}
+    else e.x-=e.sp*slow*dt;
+    if(e.x<-70)e.hp=0,e.esc=1;
+  }
+  for(const e of G.en)if(e.hp<=0&&!e.esc){G.kills++;G.ult=Math.min(12,G.ult+(e.t==='boss'?12:1));burst(e.x,oy(e.row),['#ff2d95','#ffe600','#00e5ff'][ri(3)],e.t==='boss'?60:14);if(e.t!=='boss'){G.chis+=5;pop(e.x,oy(e.row),'+5','#ffe600')}snd(300,.08,'square')}
+  G.en=G.en.filter(e=>e.hp>0);
+  for(const o of G.ops)if(o.hp<=0)burst(ox(o),oy(o.row),'#ff3b3b',10);
+  G.ops=G.ops.filter(o=>o.hp>0);
+  G.pa.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});G.pa=G.pa.filter(p=>p.l>0);
+  G.tx.forEach(t=>{t.y-=40*dt;t.l-=dt});G.tx=G.tx.filter(t=>t.l>0);
+  if(G.doors.filter(d=>d<=0).length>=3){end(false);return}
+  if(!G.q.length&&!G.en.length&&G.st==='play'){
+    if(G.wave===5){end(true);return}
+    if(G.wave===1&&!G.evDone){showEvent();return}
+    nextWave();
+  }
+}
+function drawEnemy(e){
+  const x=e.x,y=oy(e.row),r=e.r,w=Math.sin(G.t*6+e.row)*3;
+  c.save();c.shadowBlur=18;
+  if(e.t==='tornado'){c.shadowColor='#7c3aed';c.fillStyle='#7c3aed';c.beginPath();c.moveTo(x-r,y-r);c.lineTo(x+r,y-r);c.lineTo(x+4,y+r);c.lineTo(x-4,y+r);c.closePath();c.fill()}
+  else if(e.t==='block'){c.shadowColor='#ff8a00';c.fillStyle='#4a2a8a';c.fillRect(x-r,y-r,r*2,r*2);c.strokeStyle='#ff8a00';c.lineWidth=3;c.strokeRect(x-r,y-r,r*2,r*2)}
+  else{c.shadowColor=e.t==='boss'?'#ff2d95':'#b455ff';const g=c.createRadialGradient(x,y,2,x,y,r+w);g.addColorStop(0,e.t==='boss'?'#ff2d95':'#b455ff');g.addColorStop(1,'#2b1260');c.fillStyle=g;c.beginPath();c.arc(x,y,r+w,0,7);c.fill()}
+  c.shadowColor='#ff3b3b';c.fillStyle='#ff3b3b';const k=r/24;
+  c.beginPath();c.arc(x-8*k,y-4*k,4*k,0,7);c.arc(x+8*k,y-4*k,4*k,0,7);c.fill();
+  if(e.t==='boss'){c.font='40px serif';c.textAlign='center';c.fillText('👑',x,y-r-4)}
+  c.restore();
+  if(e.hp<e.mx){c.fillStyle='#000a';c.fillRect(x-r,y-r-14,r*2,6);c.fillStyle='#ff2d95';c.fillRect(x-r,y-r-14,r*2*e.hp/e.mx,6)}
+}
+function draw(){
+  const sx=G&&G.shake>0?rnd(-4,4):0,sy=G&&G.shake>0?rnd(-4,4):0;
+  c.save();c.translate(sx,sy);
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1a0650');bg.addColorStop(1,'#08123a');c.fillStyle=bg;c.fillRect(-10,-10,W+20,H+20);
+  const t=G?G.t:performance.now()/1000;
+  c.strokeStyle='rgba(0,229,255,.12)';c.lineWidth=1;
+  for(let i=0;i<20;i++){const x=((i*50-t*20)%1000+1000)%1000-100;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}
+  if(!G){c.restore();return}
+  for(let r=0;r<ROWS;r++)for(let k=0;k<COLS;k++){c.fillStyle=(r+k)%2?'rgba(255,45,149,.10)':'rgba(0,229,255,.09)';c.fillRect(GX+k*CS+1,GY+r*CS+1,CS-2,CS-2)}
+  for(let r=0;r<ROWS;r++){
+    const d=G.doors[r],col=d<=0?'#444':d>60?'#b6ff00':d>30?'#ffe600':'#ff3b3b',y=GY+r*CS+8;
+    c.save();c.shadowBlur=d>0?20:0;c.shadowColor=col;c.fillStyle=d>0?col+'55':'#222';c.strokeStyle=col;c.lineWidth=4;
+    c.fillRect(24,y,60,CS-16);c.strokeRect(24,y,60,CS-16);
+    c.fillStyle=col;c.beginPath();c.arc(54,y+26,9,0,7);c.fill();c.fillRect(51,y+30,6,16);c.restore();
+  }
+  for(const s of G.sp){c.save();c.shadowBlur=24;c.shadowColor='#ffe600';c.font='34px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('✨',s.x,s.y);c.restore()}
+  for(const o of G.ops){
+    const x=ox(o),y=oy(o.row),def=OPS[o.k];
+    c.save();c.shadowBlur=18;c.shadowColor=S.gold?'#ffd700':def.col;c.strokeStyle=S.gold?'#ffd700':def.col;c.lineWidth=4;c.fillStyle='#150a3a';
+    c.beginPath();c.arc(x,y,28,0,7);c.fill();c.stroke();
+    c.font='34px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(def.e,x,y+2);c.restore();
+    if(o.hp<o.mx){c.fillStyle='#000a';c.fillRect(x-22,y+30,44,5);c.fillStyle=def.col;c.fillRect(x-22,y+30,44*o.hp/o.mx,5)}
+  }
+  for(const p of G.pr){c.save();c.shadowBlur=14;c.shadowColor='#00e5ff';c.fillStyle='#fff';c.fillRect(p.x-10,oy(p.row)-3,22,6);c.fillStyle='#00e5ff';c.fillRect(p.x-18,oy(p.row)-2,10,4);c.restore()}
+  G.en.forEach(drawEnemy);
+  for(const p of G.pa){c.globalAlpha=Math.max(0,p.l*1.5);c.fillStyle=p.col;c.fillRect(p.x,p.y,p.r,p.r)}
+  c.globalAlpha=1;
+  c.font='bold 20px Rajdhani,sans-serif';c.textAlign='center';
+  for(const t of G.tx){c.globalAlpha=Math.max(0,t.l);c.fillStyle=t.col;c.fillText(t.s,t.x,t.y)}
+  c.globalAlpha=1;
+  if(G.ban){c.save();c.globalAlpha=Math.min(1,G.ban.t*2);c.font='38px Bungee,Impact,sans-serif';c.textAlign='center';c.shadowBlur=24;c.shadowColor='#ff2d95';c.fillStyle='#fff';c.fillText(G.ban.x,W/2,H/2);c.restore()}
+  c.restore();
+}
+function hud(){
+  if(!G)return;
+  $('#chis').textContent='⚡ '+Math.floor(G.chis);
+  $('#wv').textContent='OLEADA '+Math.min(G.wave+1,6)+'/6';
+  document.querySelectorAll('.card').forEach(b=>{const k=b.dataset.k;b.classList.toggle('sel',G.sel===k);b.disabled=G.chis<OPS[k].cost||G.cd[k]>0});
+  const u=$('#ult');u.textContent='🗝️ LLAVE MAESTRA '+G.ult+'/12';u.disabled=G.ult<12;u.classList.toggle('rdy',G.ult>=12);
+}
+function loop(ts){
+  const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+  if(G&&G.st==='play')update(dt);
+  draw();hud();requestAnimationFrame(loop);
+}
+menu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
