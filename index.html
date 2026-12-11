@@ -82,7 +82,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const OPS={J:{n:'Jochi',e:'🐿️',cost:50,hp:100,col:'#00e5ff',cd:4},T:{n:'Tuka',e:'🦜',cost:40,hp:80,col:'#b6ff00',cd:4},P:{n:'Pelejo',e:'🦥',cost:75,hp:420,col:'#ff2d95',cd:8}};
 const EN={fog:{hp:80,sp:22,dmg:18,r:24},tornado:{hp:55,sp:46,dmg:14,r:22},block:{hp:260,sp:16,dmg:26,r:30},boss:{hp:2600,sp:11,dmg:60,r:62}};
 const DIFF={n:{hp:1,sp:1},e:{hp:1.35,sp:1.12},h:{hp:1.8,sp:1.25}};
-let G=null,S={mute:false,gold:false},last=0,AC,seen={};
+let G=null,S={mute:false},last=0,AC,seen={};
 function snd(f,d=.1,t='square'){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const ox=o=>GX+o.col*CS+CS/2,oy=r=>GY+r*CS+CS/2;
 
@@ -203,8 +203,7 @@ function end(win){
   snd(880,.3,'triangle');
   ov('<div><div class="ttl" style="font-size:clamp(30px,8vw,48px)">¡VICTORIA!</div><p class="big" style="color:var(--ye)">'+'⭐'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p class="big">Derrotaste '+G.kills+' amenazas y salvaste '+(5-off)+' de 5 puertas.</p>'+
   '<p class="big">Preguntas acertadas: '+G.hits+' de '+QZ.length+'</p>'+SUM+'<p class="dim">¡Todos entran en la Brigada!</p>'+
-  '<p class="dim">Misión real: cumple el reto de tu docente y escribe el código para el aspecto dorado.</p><div class="row"><input id="cd" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de misión"><button id="go">Desbloquear</button><button id="rt">Jugar de nuevo</button></div><p class="dim" id="m"></p></div>');
-  $('#go').onclick=()=>{if($('#cd').value.trim().toUpperCase()==='ESTACION'){S.gold=true;$('#m').textContent='✨ ¡Aspecto dorado desbloqueado!'}else $('#m').textContent='Ese código no es. Pídelo cuando cumplas la misión.'};
+  '<div class="row"><button id="rt">Jugar de nuevo</button></div></div>');
   $('#rt').onclick=menu;
 }
 
@@ -278,7 +277,7 @@ function draw(){
   for(const s of G.sp){c.save();c.shadowBlur=24;c.shadowColor='#ffe600';c.font='34px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('✨',s.x,s.y);c.restore()}
   for(const o of G.ops){
     const x=ox(o),y=oy(o.row),def=OPS[o.k];
-    c.save();c.shadowBlur=18;c.shadowColor=S.gold?'#ffd700':def.col;c.strokeStyle=S.gold?'#ffd700':def.col;c.lineWidth=4;c.fillStyle='#150a3a';
+    c.save();c.shadowBlur=18;c.shadowColor=def.col;c.strokeStyle=def.col;c.lineWidth=4;c.fillStyle='#150a3a';
     c.beginPath();c.arc(x,y,28,0,7);c.fill();c.stroke();
     c.font='34px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(def.e,x,y+2);c.restore();
     if(o.hp<o.mx){c.fillStyle='#000a';c.fillRect(x-22,y+30,44,5);c.fillStyle=def.col;c.fillRect(x-22,y+30,44*o.hp/o.mx,5)}
